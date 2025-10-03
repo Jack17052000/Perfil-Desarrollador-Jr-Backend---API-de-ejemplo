@@ -2,7 +2,15 @@
 import bcrypt from "bcryptjs";
 import { sequelize } from "../config/database.js";
 
+/**
+ * Sequelize model representing authenticated platform users.
+ */
 export class User extends Model {
+  /**
+   * Verifies the supplied password against the hashed value stored on the instance.
+   * @param {string} plainPassword Candidate password in clear text.
+   * @returns {Promise<boolean>} True when password matches.
+   */
   async validatePassword(plainPassword) {
     return bcrypt.compare(plainPassword, this.password);
   }

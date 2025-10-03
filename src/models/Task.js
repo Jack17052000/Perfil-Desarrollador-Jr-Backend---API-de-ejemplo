@@ -1,6 +1,9 @@
 ﻿import { DataTypes, Model } from "sequelize";
 import { sequelize } from "../config/database.js";
 
+/**
+ * Task represents a unit of work owned by a specific user.
+ */
 export class Task extends Model {}
 
 Task.init(

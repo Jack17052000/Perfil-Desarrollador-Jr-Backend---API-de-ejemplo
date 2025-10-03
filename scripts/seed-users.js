@@ -22,8 +22,29 @@ const seedUsers = [
     password: "AdminPass123",
     role: "admin",
   },
+  {
+    name: "Carlos QA",
+    email: "carlos.qa@example.com",
+    password: "CarlosQa123",
+    role: "user",
+  },
+  {
+    name: "Beatriz Tester",
+    email: "beatriz.tester@example.com",
+    password: "BeatrizTest123",
+    role: "user",
+  },
+  {
+    name: "Sofia Support",
+    email: "sofia.support@example.com",
+    password: "SofiaSupp123",
+    role: "admin",
+  },
 ];
 
+/**
+ * Inserts demo users keeping idempotency guarantees across runs.
+ */
 async function run() {
   try {
     await sequelize.authenticate();
@@ -35,16 +56,16 @@ async function run() {
         defaults: userData,
       });
       if (created) {
-        console.log(`Usuario creado: ${user.email}`);
+        console.log(`User created: ${user.email}`);
       } else {
-        console.log(`Usuario ya existe: ${user.email}`);
+        console.log(`User already exists: ${user.email}`);
       }
     }
 
-    console.log("Seed de usuarios completado.");
+    console.log("User seed completed.");
     process.exit(0);
   } catch (error) {
-    console.error("Error ejecutando seed de usuarios:", error.message);
+    console.error("Error executing user seed:", error.message);
     process.exit(1);
   } finally {
     await sequelize.close();

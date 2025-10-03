@@ -1,71 +1,95 @@
-# Perfil Desarrollador Jr Backend - API de ejemplo
+﻿# Perfil Backend Jr API
 
-Esta API REST es un ejemplo completo que cubre los puntos descritos en `Perfil_Desarrollador_Jr_Backend.md`:
-- Endpoints REST con Express.
-- Persistencia de datos con Sequelize y PostgreSQL.
-- Autenticación con JWT.
-- Pruebas con Jest y Supertest.
-- Contenerización con Docker.
+API REST de ejemplo que demuestra un stack típico de desarrollo backend junior con Express, Sequelize, PostgreSQL, autenticación con JWT y pruebas automatizadas.
 
-## Requisitos
+## Capacidades principales
+- Enrutamiento HTTP con Express y controladores modulares.
+- Persistencia relacional mediante Sequelize (PostgreSQL en ejecución normal, SQLite en pruebas).
+- Hash de contraseñas con bcrypt y sesiones sin estado usando JSON Web Tokens.
+- Manejo de errores estructurado a través de `AppError` y middleware centralizado.
+- Flujo preparado para contenedores con Docker y Docker Compose.
+
+## Requisitos previos
 - Node.js 18+
-- PostgreSQL 14+
 - npm 9+
+- PostgreSQL 14+
 
-## Configuración local
-1. Copia `.env.example` a `.env` y ajusta las variables.
-2. Instala dependencias:
-   ```bash
-   npm install
-   ```
-3. Sincroniza modelos:
-   ```bash
-   npm run db:sync
-   ```
-4. Ejecuta en modo desarrollo:
-   ```bash
-   npm run dev
-   ```
+## Configuración de entorno
+1. Copia `.env.example` a `.env` y ajusta los valores necesarios.
+2. Variables clave:
+   - `PORT`: Puerto expuesto por la API (3000 por defecto).
+   - `NODE_ENV`: `development`, `test` o `production`.
+   - `JWT_SECRET` / `JWT_EXPIRATION`: secreto de firmado y tiempo de expiración del token.
+   - `DATABASE_URL`: cadena de conexión SQL utilizada fuera de Docker.
+   - `DOCKER_DATABASE_URL`: cadena de conexión SQL cuando se ejecuta dentro de contenedores.
+   - `POSTGRES_*`: credenciales para el servicio de Postgres incluido en Compose.
 
-La API queda disponible en `http://localhost:3000`.
-
-## Uso con Docker
+## Desarrollo local
 ```bash
-docker-compose up --build
+npm install
+npm run db:sync
+npm run dev
+```
+El servidor queda disponible en `http://localhost:3000` y expone una verificación rápida en `/health`.
+
+## Utilidades de base de datos
+- `npm run db:sync`: sincroniza los modelos con la base configurada.
+- `npm run seed:users`: carga usuarios de demostración con idempotencia entre ejecuciones.
+
+## Usuarios de prueba
+| Nombre            | Email                        | Rol   | Contraseña    |
+|-------------------|------------------------------|-------|---------------|
+| Ana Backend       | ana.backend@example.com      | user  | AnaPass123    |
+| Luis Dev          | luis.dev@example.com         | user  | LuisPass123   |
+| Admin Test        | admin.test@example.com       | admin | AdminPass123  |
+| Carlos QA         | carlos.qa@example.com        | user  | CarlosQa123   |
+| Beatriz Tester    | beatriz.tester@example.com   | user  | BeatrizTest123|
+| Sofia Support     | sofia.support@example.com    | admin | SofiaSupp123  |
+
+## Ejecución con Docker
+```bash
+docker compose up --build
+```
+Esto levanta dos servicios:
+- `api`: aplicación Express con recarga activa (`npm run dev`).
+- `db`: PostgreSQL 15 con volumen persistente (`db-data`).
+
+Se definen límites de CPU y memoria para evitar consumir todos los recursos del host. `api` toma por defecto `DOCKER_DATABASE_URL` y el resto de variables declaradas.
+
+### Imagen de producción
+Para construir una imagen optimizada sin dependencias de desarrollo:
+```bash
+docker build --target production -t jr-backend-profile-api .
 ```
 
-Esto levanta PostgreSQL y la API. El servicio queda expuesto en `http://localhost:3000`.
-
-## Scripts útiles
-- `npm start`: ejecuta la API en modo producción.
-- `npm run dev`: inicia con recarga automática vía nodemon.
-- `npm run db:sync`: sincroniza los modelos con la base de datos.
-- `npm run seed:users`: crea tres usuarios de ejemplo (incluye contraseñas de prueba).
-- `npm test`: ejecuta las pruebas con Jest y Supertest (usa SQLite en memoria).
-
-## Usuarios de ejemplo
-| Nombre        | Email                     | Rol   | Contraseña   |
-|---------------|---------------------------|-------|--------------|
-| Ana Backend   | ana.backend@example.com   | user  | AnaPass123   |
-| Luis Dev      | luis.dev@example.com      | user  | LuisPass123  |
-| Admin Test    | admin.test@example.com    | admin | AdminPass123 |
-
-## Endpoints principales
-### Autenticación
-- `POST /api/auth/register`: crea un usuario nuevo.
-- `POST /api/auth/login`: autentica y genera un token JWT.
-
-### Tareas (requieren header `Authorization: Bearer <token>`)
-- `POST /api/tasks`: crea una tarea.
-- `GET /api/tasks`: lista las tareas del usuario.
-- `GET /api/tasks/:id`: detalle de tarea.
-- `PUT /api/tasks/:id`: actualiza una tarea.
-- `DELETE /api/tasks/:id`: elimina una tarea.
-
 ## Pruebas
-Las pruebas unitarias y de integración se ubican en `tests/` e incluyen casos de autenticación y manejo de tareas. Antes de cada test la base de datos se reinicia con SQLite en memoria.
+```bash
+npm test
+```
+Las pruebas se ejecutan sobre SQLite en memoria. El archivo `tests/setup.js` sincroniza el esquema antes de cada caso.
 
-## Próximos pasos sugeridos
-- Agregar validaciones de entrada con Joi o Zod.
-- Preparar migraciones con `sequelize-cli`.
-- Expandir el dominio (por ejemplo, proyectos y etiquetas).
+## Estructura del proyecto
+```
+src/
+  app.js              Bootstrap de Express y manejo global de errores
+  server.js           Secuencia de arranque y sincronización ORM
+  config/
+    env.js            Lectura centralizada de variables de entorno
+    database.js       Factoría de Sequelize y validaciones
+  controllers/        Lógica HTTP por dominio
+  middlewares/        Middlewares compartidos, autenticación y validación
+  models/             Definiciones y asociaciones Sequelize
+  routes/             Módulos de rutas Express
+  services/           Abstracciones de negocio
+  validators/         Esquemas Zod para los endpoints
+scripts/
+  seed-users.js       Cargador de datos de demostración
+```
+
+## Notas avanzadas
+- `src/utils/AppError.js` encapsula errores operativos con metadatos HTTP para respuestas consistentes.
+- `src/config/env.js` valida la presencia de variables críticas y expone un objeto inmutable de configuración.
+- Las respuestas de error muestran la traza únicamente fuera de producción para facilitar el debug.
+- Los límites de recursos declarados en Compose pueden ajustarse según las capacidades de tu máquina.
+
+Próximos pasos sugeridos: añadir validaciones de entrada adicionales (por ejemplo, reglas por campo según negocio), incorporar migraciones con `sequelize-cli` o ampliar el dominio (proyectos, etiquetas, etc.).

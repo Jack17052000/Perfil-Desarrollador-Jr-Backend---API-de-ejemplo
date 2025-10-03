@@ -1,19 +1,33 @@
-﻿version: '3.9'
+﻿version: "3.9"
 
 services:
   api:
-    build: .
+    build:
+      context: .
+      target: development
     ports:
       - "3000:3000"
     environment:
-      PORT: 3000
-      DATABASE_URL: postgres://postgres:postgres@db:5432/jr_backend_profile
-      JWT_SECRET: cambia_est_secret_jwt
+      PORT: ${PORT:-3000}
+      NODE_ENV: ${NODE_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      JWT_SECRET: ${JWT_SECRET:-cambia_est_secret_jwt}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-1h}
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-jr_backend_profile}}
     depends_on:
       - db
     volumes:
       - .:/app
+      - /app/node_modules
     command: npm run dev
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
 
   db:
     image: postgres:15-alpine
@@ -21,11 +35,24 @@ services:
     ports:
       - "5433:5432"
     environment:
-      POSTGRES_DB: jr_backend_profile
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-jr_backend_profile}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     volumes:
       - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-jr_backend_profile}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 768M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
 
 volumes:
   db-data:

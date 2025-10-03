@@ -1,24 +1,26 @@
 ﻿import { Sequelize } from "sequelize";
-import dotenv from "dotenv";
+import config from "./env.js";
+import { AppError } from "../utils/AppError.js";
 
-dotenv.config();
-
-const databaseUrl = process.env.DATABASE_URL;
-
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL no está configurada. Revisa tu archivo .env.");
-}
-
-export const sequelize = new Sequelize(databaseUrl, {
-  logging: false,
+export const sequelize = new Sequelize(config.databaseUrl, {
+  logging: config.nodeEnv === "development" ? console.log : false,
 });
 
+/**
+ * Tests the connection to the database server and surfaces a consistent error when it fails.
+ * @returns {Promise<void>} Resolves when authentication succeeds.
+ * @throws {AppError} When the database is unreachable or credentials are invalid.
+ */
 export async function connectDatabase() {
   try {
     await sequelize.authenticate();
-    console.log("Conexión a la base de datos establecida correctamente.");
+    if (config.nodeEnv !== "test") {
+      console.info("Database connection established");
+    }
   } catch (error) {
-    console.error("No se pudo conectar a la base de datos:", error.message);
-    throw error;
+    const wrappedError = new AppError("Unable to connect to the database", 503, {
+      original: error.message,
+    });
+    throw wrappedError;
   }
 }
